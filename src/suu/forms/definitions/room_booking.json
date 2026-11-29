@@ -36,7 +36,7 @@
             "selector": "input[data-drupal-selector='edit-email-address']",
             "type": "text",
             "description": "Email address. The SU prefills the signed-in account's address; leave it unless the officer gave another.",
-            "required": true,
+            "required": false,
             "confirmed": true
         },
         {
