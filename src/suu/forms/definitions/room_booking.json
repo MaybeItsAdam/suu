@@ -1,22 +1,281 @@
 {
     "form_id": "room_booking",
     "url": "https://studentsunionucl.org/forms/club-society-ad-hoc-room-booking-request-form",
-    "description": "UCL Student Union Club & Society Ad-Hoc (one-off) Room Booking Request Form, for Union-managed rooms. SCAFFOLD: no fields are mapped yet, so filling it does nothing. Presidents or treasurers only. A booking stays provisional until the activity's other forms are approved. Not for UCL teaching rooms (those are booked in UCL's CMISGo) and not for weekly block bookings (a separate form the SU emails to presidents and treasurers). Union room availability is the public Google Sheet linked from this page (see suu.rooms.su_room_sheet).",
+    "description": "UCL Student Union Club & Society Ad-Hoc (one-off) Room Booking Request Form, for Union-managed rooms. Presidents or treasurers only. Bookable hours on the form are 09:00–21:00. A booking stays provisional until the activity's other forms are approved. Not for UCL teaching rooms (those are booked in UCL's CMISGo) and not for weekly block bookings (a separate form the SU emails to presidents and treasurers). Union room availability is the public Google Sheet linked from this page (see suu.rooms.su_room_sheet).",
     "login_required": true,
     "_todo": {
-        "status": "scaffold",
+        "status": "captured",
         "verified": [
             "url: the Ad-Hoc Room Booking Request Form page (node/139269), linked from studentsunionucl.org/committee-hub (checked 2026-10-12)",
             "the embedded webform is /webform/club-society-ad-hoc-room-booking, which redirects anonymous requests to the SU login page",
-            "login_required: anonymous visitors get the page title and a log-in link, not the form"
+            "login_required: anonymous visitors get the page title and a log-in link, not the form",
+            "selectors read from the signed-in live form (webform-submission-club-society-ad-hoc-room-booking-node-139269-add-form) via Claude in Chrome, 2026-11-29: requestor type radios, club_society autocomplete (shown for Club/Society), prefilled email, room chosen select (38 rooms), Marshgate fallback radios (shown for the Marshgate room), room requirements checkboxes + other, date input, start/end time pickers (min 09:00, max 21:00), attendees, activity, external speaker radios + ESR submission autocomplete, risk assessment chosen select, other information. Final submit is input[data-drupal-selector='edit-submit'] ('Submit form'): never pressed."
         ],
-        "unverified": "Every field. The form only renders for a signed-in president or treasurer, so no selector has been seen. Capture the page while signed in (see adams-campus-toolbox src/lib/suuForms/fixtures/README.md), then add fields here.",
-        "expected_fields": [
-            "club_society: probably the shared [data-drupal-selector='edit-webform-access-group'] autocomplete the payment and purchase forms use",
-            "room (one of the Union rooms on /how-to/clubs-and-societies/booking-spaces-equipment)",
-            "date, start and end time",
-            "activity description and expected attendance"
-        ]
+        "unverified": "No fixture HTML yet (the contract test skips the selector check), and not yet filled end to end. Capture one with the Connector's dev 'save as fixture' (src/lib/suuForms/fixtures/README.md). Whether the time picker takes a typed HH:MM or needs its dropdown is unchecked."
     },
-    "fields": []
+    "fields": [
+        {
+            "name": "requestor_club_society",
+            "selector": "input[data-drupal-selector='edit-requestor-type-clubsociety-president-or-treasurer']",
+            "type": "checkbox",
+            "description": "Requestor type — Club/Society (President or Treasurer). A radio; always this one for a society. Shows the Club/society field.",
+            "required": true,
+            "default": true,
+            "confirmed": true
+        },
+        {
+            "name": "club_society",
+            "selector": "input[data-drupal-selector='edit-club-society']",
+            "type": "autocomplete",
+            "description": "Club/society (start typing then select from the list). Hidden until the Club/Society requestor type is picked. Its own autocomplete, not the edit-webform-access-group one the payment and ticket forms use.",
+            "required": true,
+            "confirmed": true
+        },
+        {
+            "name": "email_address",
+            "selector": "input[data-drupal-selector='edit-email-address']",
+            "type": "text",
+            "description": "Email address. The SU prefills the signed-in account's address; leave it unless the officer gave another.",
+            "required": true,
+            "confirmed": true
+        },
+        {
+            "name": "room",
+            "selector": "select[data-drupal-selector='edit-room'] + .chosen-container",
+            "type": "chosen_select",
+            "description": "Preferred room: one of the Union-bookable rooms, as the SU names them (option value = text).",
+            "required": true,
+            "confirmed": true,
+            "options": [
+                "Bloomsbury Theatre Conference Room",
+                "Bloomsbury Theatre Rehearsal Room",
+                "Bloomsbury Theatre 204",
+                "Bloomsbury Theatre 211A",
+                "Lewis Building Dance Studio",
+                "Lewis Building 105",
+                "Lewis Building 206",
+                "Jeremy Bentham Room",
+                "Wilkins Garden Room",
+                "22 Gordon Street - Room G.12",
+                "IOE (20 Bedford Way) - Nunn Hall",
+                "IOE (20 Bedford Way) - Punnett Hall",
+                "IOE (20 Bedford Way) - C3.09",
+                "IOE (20 Bedford Way) - C3.11",
+                "IOE (20 Bedford Way) - W2.06",
+                "IOE (20 Bedford Way) - 631",
+                "Christopher Ingold Building G21 Ramsay LT",
+                "Anatomy Building G04 Gavin de Beer LT",
+                "Anatomy Building B15",
+                "Darwin Building B05",
+                "Darwin Building B15",
+                "Foster Court 112/113",
+                "Foster Court 114",
+                "Foster Court 215",
+                "Foster Court 217",
+                "Foster Court 219",
+                "South Quad Teaching Block G01",
+                "South Quad Teaching Block 101",
+                "South Quad Teaching Block 102",
+                "South Quad Teaching Block 103",
+                "Chadwick Building G07",
+                "Chadwick Building G08",
+                "Chadwick Building 102",
+                "Bentham House 221 Hong Kong Alumni Room",
+                "Taviton Street (14-16) 347",
+                "John Adams Hall G25",
+                "Torrington Place (1-19) B09",
+                "UCL East Marshgate Level 2 Breakout Space"
+            ]
+        },
+        {
+            "name": "marshgate_alternative_yes",
+            "selector": "input[data-drupal-selector='edit-if-the-marshgate-balcony-was-not-available-would-you-consider-ho-yes']",
+            "type": "checkbox",
+            "description": "If the Marshgate Breakout Space is unavailable, would you like to host elsewhere? — Yes. Shown only when the room is UCL East Marshgate Level 2 Breakout Space.",
+            "required": false,
+            "confirmed": true
+        },
+        {
+            "name": "marshgate_alternative_no",
+            "selector": "input[data-drupal-selector='edit-if-the-marshgate-balcony-was-not-available-would-you-consider-ho-no']",
+            "type": "checkbox",
+            "description": "If the Marshgate Breakout Space is unavailable, would you like to host elsewhere? — No. Shown only for the Marshgate room.",
+            "required": false,
+            "confirmed": true
+        },
+        {
+            "name": "needs_mirrors",
+            "selector": "input[data-drupal-selector='edit-room-requirements2-checkboxes-mirrors']",
+            "type": "checkbox",
+            "description": "Room requirements — Mirrors",
+            "required": false,
+            "confirmed": true
+        },
+        {
+            "name": "needs_hardwood_floor",
+            "selector": "input[data-drupal-selector='edit-room-requirements2-checkboxes-hardwood-floor']",
+            "type": "checkbox",
+            "description": "Room requirements — Hard/wood floor",
+            "required": false,
+            "confirmed": true
+        },
+        {
+            "name": "needs_carpeted_floor",
+            "selector": "input[data-drupal-selector='edit-room-requirements2-checkboxes-carpeted-floor']",
+            "type": "checkbox",
+            "description": "Room requirements — Carpeted floor",
+            "required": false,
+            "confirmed": true
+        },
+        {
+            "name": "needs_piano",
+            "selector": "input[data-drupal-selector='edit-room-requirements2-checkboxes-piano']",
+            "type": "checkbox",
+            "description": "Room requirements — Piano",
+            "required": false,
+            "confirmed": true
+        },
+        {
+            "name": "needs_near_storage_space",
+            "selector": "input[data-drupal-selector='edit-room-requirements2-checkboxes-near-storage-space-please-specify-under-other']",
+            "type": "checkbox",
+            "description": "Room requirements — Near storage space (say where under Other)",
+            "required": false,
+            "confirmed": true
+        },
+        {
+            "name": "needs_projector",
+            "selector": "input[data-drupal-selector='edit-room-requirements2-checkboxes-projector']",
+            "type": "checkbox",
+            "description": "Room requirements — Projector",
+            "required": false,
+            "confirmed": true
+        },
+        {
+            "name": "needs_pc",
+            "selector": "input[data-drupal-selector='edit-room-requirements2-checkboxes-pc']",
+            "type": "checkbox",
+            "description": "Room requirements — PC",
+            "required": false,
+            "confirmed": true
+        },
+        {
+            "name": "needs_tables",
+            "selector": "input[data-drupal-selector='edit-room-requirements2-checkboxes-tables']",
+            "type": "checkbox",
+            "description": "Room requirements — Tables",
+            "required": false,
+            "confirmed": true
+        },
+        {
+            "name": "needs_chair",
+            "selector": "input[data-drupal-selector='edit-room-requirements2-checkboxes-chair']",
+            "type": "checkbox",
+            "description": "Room requirements — Chairs",
+            "required": false,
+            "confirmed": true
+        },
+        {
+            "name": "needs_other",
+            "selector": "input[data-drupal-selector='edit-room-requirements2-checkboxes-other-']",
+            "type": "checkbox",
+            "description": "Room requirements — Other (tick to show the text box)",
+            "required": false,
+            "confirmed": true
+        },
+        {
+            "name": "needs_other_text",
+            "selector": "input[data-drupal-selector='edit-room-requirements2-other']",
+            "type": "text",
+            "description": "Room requirements — Other, the text",
+            "required": false,
+            "confirmed": true
+        },
+        {
+            "name": "date",
+            "selector": "input[data-drupal-selector='edit-date-of-booking']",
+            "type": "text",
+            "description": "Date of booking (date input, YYYY-MM-DD)",
+            "required": true,
+            "confirmed": true
+        },
+        {
+            "name": "start_time",
+            "selector": "input[data-drupal-selector='edit-start-time']",
+            "type": "text",
+            "description": "Start time (webform time picker, HH:MM 24-hour, Europe/London). The form only accepts 09:00–21:00.",
+            "required": true,
+            "confirmed": true
+        },
+        {
+            "name": "end_time",
+            "selector": "input[data-drupal-selector='edit-end-time']",
+            "type": "text",
+            "description": "End time (webform time picker, HH:MM 24-hour, Europe/London)",
+            "required": true,
+            "confirmed": true
+        },
+        {
+            "name": "attendees",
+            "selector": "input[data-drupal-selector='edit-number-of-attendees']",
+            "type": "text",
+            "description": "Number of attendees (a plain text box, digits)",
+            "required": true,
+            "confirmed": true
+        },
+        {
+            "name": "activity",
+            "selector": "input[data-drupal-selector='edit-short-description-of-activity']",
+            "type": "text",
+            "description": "Short description of activity (one line)",
+            "required": true,
+            "confirmed": true
+        },
+        {
+            "name": "external_speaker_yes",
+            "selector": "input[data-drupal-selector='edit-is-this-room-booking-request-for-an-event-with-an-external-speak-yes']",
+            "type": "checkbox",
+            "description": "Is this room booking request for an event with an external speaker? — Yes. Shows the External Speaker Request Form Submission field.",
+            "required": false,
+            "confirmed": true
+        },
+        {
+            "name": "external_speaker_no",
+            "selector": "input[data-drupal-selector='edit-is-this-room-booking-request-for-an-event-with-an-external-speak-no']",
+            "type": "checkbox",
+            "description": "Is this room booking request for an event with an external speaker? — No (Default: No). One of the pair is required.",
+            "required": false,
+            "default": true,
+            "confirmed": true
+        },
+        {
+            "name": "external_speaker_submission",
+            "selector": "input[data-drupal-selector='edit-external-speaker-request-form-submission']",
+            "type": "autocomplete",
+            "description": "External Speaker Request Form Submission: start typing and pick the society's ESR submission. The ESR is due at least 10 working days before the event. Shown only when external speaker is Yes.",
+            "required": false,
+            "confirmed": true
+        },
+        {
+            "name": "risk_assessment",
+            "selector": "select[data-drupal-selector='edit-is-your-activity-covered-by-a-core-or-additional-risk-assessment'] + .chosen-container",
+            "type": "chosen_select",
+            "description": "Is your activity covered by a core or additional risk assessment? If neither, the society must submit an Additional Risk Assessment first.",
+            "required": true,
+            "confirmed": true,
+            "options": [
+                "Core Risk Assessment",
+                "Additional Risk Assessment",
+                "N/A"
+            ]
+        },
+        {
+            "name": "other_information",
+            "selector": "textarea[data-drupal-selector='edit-please-provide-any-other-information-below-']",
+            "type": "textarea",
+            "description": "Please provide any other information or comments",
+            "required": false,
+            "confirmed": true
+        }
+    ]
 }
