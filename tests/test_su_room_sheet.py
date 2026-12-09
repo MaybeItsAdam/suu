@@ -111,6 +111,10 @@ def test_parse_title():
         ("Template", None),
         ("31.2.26", None),
         ("27.4", None),
+        ("09.11.26 (Reading Week)", date(2026, 11, 9)),
+        ("9.11.26 - reading week", date(2026, 11, 9)),
+        ("27.4.26.1", None),
+        ("27.4.265", None),
     ],
 )
 def test_parse_week_name(name, expected):
@@ -282,6 +286,31 @@ def test_day_date_takes_the_nearest_year_across_new_year():
     assert block.starts_at == datetime(2021, 1, 1, 8, 0, tzinfo=LONDON)
     assert block.ends_at == datetime(2021, 1, 1, 10, 0, tzinfo=LONDON)
     assert block.starts_at.utcoffset() == timedelta(0)
+
+
+def test_a_tab_split_over_two_tables_is_read_as_one_grid():
+    """Google breaks a long tab into consecutive table.waffle elements; the
+    weekend lives in the second one."""
+    header = (
+        '<tr><td class="s1" colspan="3"></td><td class="freezebar-cell"></td>'
+        '<td class="s1">6:00 pm</td><td class="s1">6:30 pm</td>'
+        '<td class="s1">7:00 pm</td><td class="s1">7:30 pm</td></tr>'
+    )
+    friday = _room("Room A", '<td class="s3" colspan="2">Chess Society</td><td class="s1"></td><td class="s1"></td>',
+                   day='<td class="s1">Friday</td><td class="s1">1 May</td>')
+    saturday = _room("Room A", '<td class="s1"></td><td class="s1"></td><td class="s3" colspan="2">Go Society</td>',
+                     day='<td class="s1">Saturday</td><td class="s1">2 May</td>')
+    html = (
+        f'<html><head>{_CSS}</head><body>'
+        f'<table class="waffle"><tbody>{header}{friday}</tbody></table>'
+        '<table class="waffle grid-minimized"><thead><tr><th></th></tr></thead>'
+        f'<tbody>{header}{saturday}</tbody></table></body></html>'
+    )
+    blocks = parse_week_tab(html, WEEK)
+    assert [(b.text, b.starts_at, b.ends_at) for b in blocks] == [
+        ("Chess Society", _at(1, 18, month=5), _at(1, 19, month=5)),
+        ("Go Society", _at(2, 19, month=5), _at(2, 20, month=5)),
+    ]
 
 
 def test_refuses_a_page_without_a_grid():

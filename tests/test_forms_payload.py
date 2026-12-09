@@ -53,7 +53,7 @@ def test_definitions_are_keyed_by_id_and_point_at_the_su(form_id):
     assert urlparse(definition.url).hostname == "studentsunionucl.org"
 
 
-SCAFFOLDS = {"risk_assessment", "room_booking"}
+SCAFFOLDS = {"risk_assessment"}
 #: Forms whose selectors have been confirmed against a signed-in capture.
 CAPTURED = {
     "su_activity_registration",
@@ -62,6 +62,7 @@ CAPTURED = {
     "su_external_speaker_request",
     "su_sales_invoice_request",
     "su_additional_risk_assessment",
+    "room_booking",
 }
 
 

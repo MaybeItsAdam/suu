@@ -7,8 +7,8 @@ anyone with the link can view (the link sits on the logged-in page
 - ``/spreadsheets/d/<id>/htmlview`` lists the tabs, as ``items.push({name:
   "...", ..., gid: "..."})`` calls in an inline script.
 - ``/spreadsheets/d/<id>/htmlview/sheet?headers=false&gid=<gid>`` is one tab
-  as a ``table.waffle``, keeping merges (``colspan``/``rowspan``) and fill
-  colours (a ``.ritz .waffle .sN{background-color:...}`` rule per class).
+  as ``table.waffle`` markup (a long tab is split over several tables),
+  keeping merges (``colspan``/``rowspan``) and fill colours (a ``.ritz .waffle .sN{background-color:...}`` rule per class).
 
 The CSV export keeps neither merges nor colours, which is what the booking
 *type* and *duration* live in — hence HTML.
@@ -17,7 +17,8 @@ Tab layout (Term 3 2025/26, checked against the live sheet):
 
 - ``🔑 KEY & INFO`` — the colour legend: a swatch cell, then its label.
 - ``Template`` — an empty week.
-- One tab per week, named by its Monday as ``d.m.yy`` (``27.4.26``). Each
+- One tab per week, named by its Monday as ``d.m.yy`` (``27.4.26``), sometimes
+  with a note after it (``09.11.26 (Reading Week)``). Each
   holds seven day blocks. A block is a header row of slot times
   (``8:00 am`` … ``9:30 pm``, 30 minutes each) then one row per room: the
   weekday and ``27 April`` (``rowspan`` over the block — no year, so it comes
@@ -113,7 +114,9 @@ _LEGACY_KEY_RE = re.compile(r"docs\.google\.com/(?:a/[^/]+/)?spreadsheet[^\"'\s]
 _TAB_RE = re.compile(
     r'items\.push\(\{name:\s*"((?:[^"\\]|\\.)*)".*?gid:\s*"(-?\d+)"', re.S
 )
-_WEEK_NAME_RE = re.compile(r"^\s*(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})\s*$")
+# A trailing note is allowed ("09.11.26 (Reading Week)"); a fourth number
+# ("27.4.26.1") or a run-on digit is not.
+_WEEK_NAME_RE = re.compile(r"^\s*(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})(?![\d.])(?:\s.*)?$", re.S)
 _CLOCK_RE = re.compile(r"^\s*(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\.?\s*$", re.I)
 _CLOCK_24_RE = re.compile(r"^\s*(\d{1,2}):(\d{2})\s*$")
 _DAY_DATE_RE = re.compile(
@@ -285,7 +288,7 @@ def _js_unescape(s: str) -> str:
 
 
 def parse_week_name(name: str) -> Optional[date]:
-    """``"27.4.26"`` → 2026-04-27; anything else → ``None``."""
+    """``"27.4.26"`` or ``"27.4.26 (Reading Week)"`` → 2026-04-27; else ``None``."""
     m = _WEEK_NAME_RE.match(name)
     if not m:
         return None
@@ -377,21 +380,30 @@ class _Cell:
 def _waffle_grid(page_html: str) -> Tuple[List[List[Optional[_Cell]]], BeautifulSoup]:
     """The ``table.waffle`` as a dense grid; a merged cell fills every slot it spans.
 
+    Google splits a long tab across several consecutive ``table.waffle``
+    elements (a week of 7 x 40 rows comes as two, breaking after row 205), so
+    every one is read, in order, as one grid. Reading only the first silently
+    dropped the weekend from every weekly tab.
+
     Row-number ``th`` cells, the freeze-bar column and the freeze-bar row are
     not sheet cells and are dropped.
     """
     soup = BeautifulSoup(page_html, "html.parser")
-    table = soup.select_one("table.waffle")
-    if table is None:
+    tables = soup.select("table.waffle")
+    if not tables:
         raise RoomSheetError(
             f"Page has no sheet grid (table.waffle) — title {parse_title(page_html)!r}"
         )
     class_bg = _class_backgrounds(page_html)
     grid: List[List[Optional[_Cell]]] = []
     pending: Dict[Tuple[int, int], _Cell] = {}
-    body = table.find("tbody") or table
     r = 0
-    for tr in body.find_all("tr", recursive=False):
+    trs = [
+        tr
+        for table in tables
+        for tr in (table.find("tbody") or table).find_all("tr", recursive=False)
+    ]
+    for tr in trs:
         tds = [td for td in tr.find_all("td", recursive=False)]
         real = [td for td in tds if "freezebar-cell" not in (td.get("class") or [])]
         if not real:
