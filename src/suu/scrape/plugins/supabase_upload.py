@@ -1,25 +1,22 @@
-import os
+from datetime import datetime
 import time
 import requests
 from bs4 import BeautifulSoup
 from supabase import create_client, Client
 from cuid import cuid
 from suu.core.plugins import PluginBase
+from suu.seed.db import resolve_supabase_credentials
 
 class SupabasePlugin(PluginBase):
     """
-    Plugin to upload scraped data to Supabase.
+    Plugin to upload scraped data to Supabase or a self-hosted PostgREST API.
     """
     
     def setup(self, config: dict) -> None:
-        self.supabase_url = os.getenv('NEXT_PUBLIC_SUPABASE_URL')
-        self.supabase_key = os.getenv('SUPABASE_SERVICE_ROLE_KEY')
-        
-        if not self.supabase_key:
-            self.supabase_key = os.getenv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY')
+        self.supabase_url, self.supabase_key = resolve_supabase_credentials()
             
         if not self.supabase_url or not self.supabase_key:
-            print("Warning: Supabase credentials not found. Plugin will skip upload.")
+            print("Warning: Supabase/PostgREST credentials not found. Plugin will skip upload.")
             self.client = None
         else:
             self.client = create_client(self.supabase_url, self.supabase_key)

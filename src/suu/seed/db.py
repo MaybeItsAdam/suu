@@ -16,6 +16,7 @@ Two things Prisma normally does for you that this module must do explicitly:
 from __future__ import annotations
 
 import os
+import re
 from datetime import datetime, timezone
 from typing import Any, Optional
 
@@ -25,24 +26,57 @@ from supabase import Client, create_client
 OFFICER_TABLE = "Officer"
 MANIFESTO_POINT_TABLE = "ManifestoPoint"
 
+_REST_V1_SUFFIX_RE = re.compile(r"/rest/v1$", re.IGNORECASE)
+
+
+def normalize_supabase_url(raw: Optional[str]) -> Optional[str]:
+    """Normalise a Supabase or self-hosted PostgREST origin for `supabase-py`.
+
+    Accepts either `https://<ref>.supabase.co` or a custom PostgREST origin
+    such as `https://api.example.org`, with or without a trailing slash or
+    `/rest/v1` suffix (`supabase-py` appends `/rest/v1` itself).
+    """
+    if not raw:
+        return None
+    cleaned = raw.strip().rstrip("/")
+    if not cleaned:
+        return None
+    cleaned = _REST_V1_SUFFIX_RE.sub("", cleaned).rstrip("/")
+    if not cleaned:
+        return None
+    return f"{cleaned}/"
+
+
+def _first_env(*names: str) -> Optional[str]:
+    for name in names:
+        val = os.getenv(name)
+        if val is not None and val.strip():
+            return val.strip()
+    return None
+
+
+def resolve_supabase_credentials() -> tuple[Optional[str], Optional[str]]:
+    """Resolve `(url, key)` for Supabase or a self-hosted PostgREST endpoint.
+
+    Prefers the service-role key (bypasses RLS, needed for writes), falling
+    back through the publishable/anon and generic `SUPABASE_KEY` names.
+    """
+    url = normalize_supabase_url(_first_env("NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_URL"))
+    key = _first_env(
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY",
+        "SUPABASE_KEY",
+    )
+    return url, key
+
 
 def get_client() -> Client:
-    """Build a Supabase client from env vars.
-
-    Prefers the service-role key (bypasses RLS, needed for these writes),
-    falling back through the same names the `scrape --upload` plugin and
-    `.env.example` use respectively, so either convention works.
-    """
-    url = os.getenv("NEXT_PUBLIC_SUPABASE_URL") or os.getenv("SUPABASE_URL")
-    key = (
-        os.getenv("SUPABASE_SERVICE_ROLE_KEY")
-        or os.getenv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY")
-        or os.getenv("SUPABASE_KEY")
-    )
+    """Build a Supabase/PostgREST client from env vars."""
+    url, key = resolve_supabase_credentials()
     if not url or not key:
         raise RuntimeError(
-            "Missing Supabase credentials — set NEXT_PUBLIC_SUPABASE_URL and "
-            "SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_URL/SUPABASE_KEY)."
+            "Missing Supabase/PostgREST credentials — set NEXT_PUBLIC_SUPABASE_URL "
+            "or SUPABASE_URL, and SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_KEY)."
         )
     return create_client(url, key)
 
