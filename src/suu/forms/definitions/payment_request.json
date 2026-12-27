@@ -21,8 +21,8 @@
         {
             "name": "activity_registration_form",
             "selector": "[data-drupal-selector='edit-if-this-payment-is-linked-to-an-activity-registration-form-submi']",
-            "type": "type_and_enter",
-            "description": "Link to Activity Registration Form submission (optional)",
+            "type": "autocomplete",
+            "description": "Link to Activity Registration Form submission (optional; type its number and pick it from the list)",
             "required": false
         },
         {
